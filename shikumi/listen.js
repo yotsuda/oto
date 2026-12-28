@@ -1,7 +1,6 @@
 // 音のページ（Hatsuzuri、DESIGN §14）。譜例の音符の並び（拍）を、ピアノの音のサンプル（piano.js の PIANO）で鳴らす。
 (() => {
   "use strict";
-  const SLOW = 0.55;
   let ctx = null, samples = null, playing = null;
 
   // 端末は、押されるまで音を出させない。最初に押したときに用意する。
@@ -20,7 +19,7 @@
     }
   }
 
-  // 拍と秒の換算（はじめの拍を 0 秒とする）。tempos は [拍, その拍からの速さ] の並び、speed は「ゆっくり」の倍率。
+  // 拍と秒の換算（はじめの拍を 0 秒とする）。tempos は [拍, その拍からの速さ] の並び、speed は「ゆっくり」「はやく」の倍率。
   function clockOf(tempos, speed) {
     let time = 0;
     const parts = tempos.map(([beat, bpm], i) => {
@@ -72,7 +71,8 @@
   // 時刻 from から先の音を並べる。ほかの速さで鳴っていれば（before はその換算）、鳴りかけの音も途中から続ける。
   function schedule(from, before) {
     const { figure, data, position } = playing;
-    const clock = playing.clock = clockOf(data.tempos, figure.querySelector(".slow").checked ? SLOW : 1);
+    const speed = figure.querySelector(".speed");
+    const clock = playing.clock = clockOf(data.tempos, speed.checked ? Number(speed.value) : 1);
     const start = playing.start = from - clock.time(position);
     const out = playing.out = ctx.createGain(), chords = playing.chords = ctx.createGain();
     out.gain.value = 0.7;
@@ -138,7 +138,7 @@
       else play(figure, data, marks, button);
     });
     // 鳴っている間に替えても、今の所から続ける。
-    figure.querySelector(".slow").addEventListener("change", () => { if (playing?.button === button) retime(); });
+    figure.querySelector(".speed").addEventListener("change", () => { if (playing?.button === button) retime(); });
     figure.querySelector(".chords")?.addEventListener("change", e => {
       if (playing?.button === button) playing.chords.gain.setTargetAtTime(e.target.checked ? 1 : 0, ctx.currentTime, 0.03);
     });
