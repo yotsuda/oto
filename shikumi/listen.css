@@ -1,0 +1,28 @@
+:root { --ink: #1c1b19; --quiet: #6b6761; --line: #dcd8d0; --mark: #d9480f; }
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 44rem; padding: 1.5rem 1rem 3rem; background: #fff; color: var(--ink);
+  font-family: "Hiragino Mincho ProN", "Noto Serif JP", "Yu Mincho", serif; line-height: 1.75;
+}
+header { margin-bottom: 2rem; }
+h1 { font-size: 1.5rem; line-height: 1.5; margin: 0.25rem 0 0.75rem; font-weight: 600; }
+.book, .hint, footer { color: var(--quiet); font-size: 0.875rem; margin: 0; }
+figure { margin: 0; padding: 1.25rem 0 1.5rem; border-top: 1px solid var(--line); scroll-margin-top: 0.5rem; }
+figcaption { font-weight: 600; }
+.score { margin: 0.5rem 0 0.75rem; }
+.score svg { display: block; width: 100%; height: auto; }
+.score .mark { fill: var(--mark); opacity: 0; }
+.score .mark.on { opacity: 0.55; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.controls label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; cursor: pointer; }
+.controls input { width: 1.15rem; height: 1.15rem; accent-color: var(--mark); }
+.contents { list-style: none; margin: 0; padding: 0; }
+.contents a { display: block; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.contents a:hover, .contents a:focus-visible { color: var(--mark); }
+button.play {
+  min-width: 7rem; min-height: 2.75rem; border: 0; border-radius: 0.375rem; background: var(--ink); color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+button.play.on { background: var(--mark); }
+button.play:focus-visible, input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+footer { border-top: 1px solid var(--line); padding-top: 1rem; font-size: 0.75rem; }
