@@ -20,6 +20,20 @@
     }
   }
 
+  // 拍と秒の換算（はじめの拍を 0 秒とする）。tempos は [拍, その拍からの速さ] の並び、speed は「ゆっくり」の倍率。
+  function clockOf(tempos, speed) {
+    let time = 0;
+    const parts = tempos.map(([beat, bpm], i) => {
+      if (i > 0) time += (beat - tempos[i - 1][0]) * 60 / (tempos[i - 1][1] * speed);
+      return { beat, time, seconds: 60 / (bpm * speed) };
+    });
+    const part = (key, value) => parts.filter(p => p[key] <= value).pop() ?? parts[0];
+    return {
+      time: beat => { const p = part("beat", beat); return p.time + (beat - p.beat) * p.seconds; },
+      beat: time => { const p = part("time", time); return p.beat + (time - p.time) / p.seconds; },
+    };
+  }
+
   // elapsed は、もう鳴り始めている音の、鳴ってからの秒数。サンプルのその先から鳴らすので、打ち直して聞こえない。
   function note(out, at, seconds, pitch, volume, elapsed) {
     const near = samples.reduce((a, b) => Math.abs(b.pitch - pitch) < Math.abs(a.pitch - pitch) ? b : a);
@@ -55,11 +69,11 @@
     playing = null;
   }
 
-  // 時刻 from から先の音を並べる。前の速さで鳴っていれば（before は 1 拍の秒数）、鳴りかけの音も途中から続ける。
+  // 時刻 from から先の音を並べる。ほかの速さで鳴っていれば（before はその換算）、鳴りかけの音も途中から続ける。
   function schedule(from, before) {
-    const { figure, data } = playing;
-    const beat = playing.beat = 60 / (data.bpm * (figure.querySelector(".slow").checked ? SLOW : 1));
-    const start = playing.start = from - playing.position * beat;
+    const { figure, data, position } = playing;
+    const clock = playing.clock = clockOf(data.tempos, figure.querySelector(".slow").checked ? SLOW : 1);
+    const start = playing.start = from - clock.time(position);
     const out = playing.out = ctx.createGain(), chords = playing.chords = ctx.createGain();
     out.gain.value = 0.7;
     out.connect(ctx.destination);
@@ -68,8 +82,9 @@
     chords.connect(out);
     const add = (to, notes, volume) => {
       for (const [at, beats, pitch, velocity] of notes) {
-        const sounding = Math.max(0, playing.position - at), left = beats * 0.97 - sounding;
-        if (left > 0) note(to, start + (at + sounding) * beat, left * beat, pitch, velocity / 127 * volume, sounding * before);
+        const first = Math.max(at, position), seconds = clock.time(at + beats * 0.97) - clock.time(first);
+        const elapsed = before && first > at ? before.time(first) - before.time(at) : 0;
+        if (seconds > 0) note(to, start + clock.time(first), seconds, pitch, velocity / 127 * volume, elapsed);
       }
     };
     add(out, data.notes, 1);
@@ -78,9 +93,9 @@
 
   // 速さを替える: 今の拍の所から、新しい速さで続ける。
   function retime() {
-    const { out, start, beat } = playing, from = ctx.currentTime + 0.05;
-    playing.position = (from - start) / beat;
-    schedule(from, beat);
+    const { out, start, clock } = playing, from = ctx.currentTime + 0.05;
+    playing.position = clock.beat(from - start);
+    schedule(from, clock);
     silence(out, from);
   }
 
@@ -91,14 +106,14 @@
     await ready();
     if (play.token !== token) return;
     playing = { figure, data, marks, button, position: 0, frame: 0 };
-    schedule(ctx.currentTime + 0.1, 0);
+    schedule(ctx.currentTime + 0.1);
     button.textContent = "止める";
     button.classList.add("on");
     const late = ctx.outputLatency || 0;
     const tick = () => {
-      const { start, beat } = playing, now = (ctx.currentTime - late - start) / beat;
+      const { start, clock } = playing, seconds = ctx.currentTime - late - start, now = clock.beat(seconds);
       data.marks.forEach(([at, beats], i) => marks[i].classList.toggle("on", now >= at && now < at + beats));
-      if (now > data.beats + 0.3 / beat) stop();
+      if (seconds > clock.time(data.beats) + 0.3) stop();
       else playing.frame = requestAnimationFrame(tick);
     };
     tick();
